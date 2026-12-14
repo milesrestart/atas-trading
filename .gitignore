@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.env

@@ -1,49 +1,42 @@
-# ATAS Trading Indicators (Mac AI Dev + GitHub + Windows Auto-Deploy)
+# ATAS Trading Indicators
 
-## 1. Windows 端（跑 ATAS X 的交易电脑）
-
-### 首次准备
-1. 安装 Git（如未安装）：
-   ```powershell
-   winget install --id Git.Git -e --source winget
-   ```
-2. 初始化并推送到你的 GitHub 私有仓库：
-   ```powershell
-   cd c:\Users\GMK\Documents\atas-trading
-   git init
-   git add .
-   git commit -m "chore: init ATAS C# indicator workspace"
-   git branch -M main
-   git remote add origin https://github.com/你的用户名/atas-trading.git
-   git push -u origin main
-   ```
-
-### 日常使用（自动拉取编译部署）
-开一个 PowerShell 窗口挂着运行：
-```powershell
-powershell -ExecutionPolicy Bypass -File c:\Users\GMK\Documents\atas-trading\scripts\win_auto_sync.ps1
-```
-只要 Mac 端 `git push`，Windows 会在 10 秒内自动 `git pull` → `dotnet build` → 复制 `AtasCustomIndicators.dll` 到 `AppData\Roaming\ATAS X\Indicators\`。
+极简工作流：**Mac 端开发并编译验证后 `git push` → Windows 端自动监控 GitHub 变化、拉取、编译并部署到 ATAS X。**
 
 ---
 
-## 2. Mac 端（连公司 VPN，使用公司 250 USD API 额度）
+## 1. Mac 端（写代码 + 编译验证 + 推送）
 
-1. 安装 `.NET 10 SDK`（用于本地编译验证）：
+1. 安装 `.NET 10 SDK`（用于本地编译检查）：
    ```zsh
    brew install dotnet
    ```
-2. 克隆私有仓库：
+2. 克隆仓库（仓库内设置仅本地生效的用户名/邮箱，不影响工作 Git）：
    ```zsh
-   git clone https://github.com/你的用户名/atas-trading.git
+   git clone https://github.com/milesrestart/atas-trading.git
    cd atas-trading
+   git config user.name "milesrestart"
+   git config user.email "你的GitHub邮箱"
    ```
-3. 配置公司内网接口环境变量，运行自动开发 + 编译修错脚本：
+3. 在 `src/` 下开发或修改 `.cs` 指标，确认本地编译通过后推送：
    ```zsh
-   export OPENAI_BASE_URL="https://你的公司内网接口/v1"
-   export OPENAI_API_KEY="你的公司Token"
-   export OPENAI_MODEL="claude-3-7-sonnet-20250219"
-
-   python3 scripts/mac_ai_dev.py DeltaDivergenceIndicator.cs "写一个基于Delta背离的入场信号指标"
+   dotnet build src/AtasIndicators.csproj -c Release
+   git add src/
+   git commit -m "feat: update indicator"
+   git push
    ```
-   *(或者直接在 Mac 上用 Claude Code / Cline 打开这个目录写 `src/*.cs`，跑通 `dotnet build src/AtasIndicators.csproj -c Release` 后 `git push`。)*
+
+---
+
+## 2. Windows 端（自动监控、编译、部署到 ATAS X）
+
+在当前电脑开一个 PowerShell 窗口挂着运行：
+```powershell
+cd c:\Users\GMK\Documents\atas-trading
+powershell -ExecutionPolicy Bypass -File .\scripts\win_auto_sync.ps1
+```
+
+脚本每 10 秒检查一次 GitHub 更新：
+1. 检测到 Mac 端有新提交 → 自动 `git pull`
+2. 自动执行 `dotnet build src/AtasIndicators.csproj -c Release`
+3. 自动把生成的 `AtasCustomIndicators.dll` 复制到 `AppData\Roaming\ATAS X\Indicators\`
+4. 在 ATAS X 图表里刷新指标即可使用。
